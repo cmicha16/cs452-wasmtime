@@ -22,6 +22,29 @@ fn count_primes(n: u64) -> u64 {
     sieve.iter().filter(|&&p| p).count() as u64
 }
 
+// Multiplies two n x n integer matrices filled with a fixed pattern
+// and returns the sum of the product as a checksum.
+fn matmul_checksum(n: usize) -> u64 {
+    let mut a = vec![0u64; n * n];
+    let mut b = vec![0u64; n * n];
+    for i in 0..n {
+        for j in 0..n {
+            a[i * n + j] = ((i + j) % 7) as u64;
+            b[i * n + j] = ((i * j) % 5) as u64;
+        }
+    }
+    let mut c = vec![0u64; n * n];
+    for i in 0..n {
+        for k in 0..n {
+            let aik = a[i * n + k];
+            for j in 0..n {
+                c[i * n + j] += aik * b[k * n + j];
+            }
+        }
+    }
+    c.iter().sum()
+}
+
 fn handle_line(line: &str) -> Option<String> {
     let line = line.trim();
     if line.is_empty() {
@@ -93,4 +116,13 @@ mod tests {
         assert_eq!(handle_line("HELLO").as_deref(), Some("ERROR unknown_command"));
         assert_eq!(handle_line("   "), None);
     }
+
+    
+    #[test]
+    fn matmul_known_values() {
+        assert_eq!(matmul_checksum(1), 0);
+        assert_eq!(matmul_checksum(4), 302);
+        assert_eq!(matmul_checksum(64), 1247680);
+    }
+    
 }
