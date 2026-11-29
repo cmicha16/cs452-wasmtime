@@ -57,15 +57,34 @@ fn memory_checksum(mib: usize) -> u64 {
     buf.iter().map(|&b| b as u64).sum()
 }
 
+// Selects a workload by name. Returns None for unknown names.
+fn run_workload(name: &str, n: u64) -> Option<u64> {
+    match name {
+        "primes" => Some(count_primes(n)),
+        "matmul" => Some(matmul_checksum(n as usize)),
+        "memory" => Some(memory_checksum(n as usize)),
+        _ => None,
+    }
+}
+
 fn handle_line(line: &str) -> Option<String> {
     let line = line.trim();
     if line.is_empty() {
         return None;
     }
     let mut parts = line.split_whitespace();
-    match (parts.next(), parts.next(), parts.next()) {
-        (Some("RUN"), Some(arg), None) => match arg.parse::<u64>() {
+    match (parts.next(), parts.next(), parts.next(), parts.next()) {
+        // Legacy form: RUN N (same as RUN primes N)
+        (Some("RUN"), Some(arg), None, None) => match arg.parse::<u64>() {
             Ok(n) => Some(format!("RESULT {}", count_primes(n))),
+            Err(_) => Some("ERROR invalid_number".to_string()),
+        },
+        // New form: RUN <workload> <n>
+        (Some("RUN"), Some(name), Some(arg), None) => match arg.parse::<u64>() {
+            Ok(n) => match run_workload(name, n) {
+                Some(result) => Some(format!("RESULT {}", result)),
+                None => Some("ERROR unknown_workload".to_string()),
+            },
             Err(_) => Some("ERROR invalid_number".to_string()),
         },
         _ => Some("ERROR unknown_command".to_string()),
@@ -142,4 +161,16 @@ mod tests {
         assert_eq!(memory_checksum(1), 131064401);
         assert_eq!(memory_checksum(2), 262139206);
     }
+
+    
+    #[test]
+    fn workload_commands() {
+        assert_eq!(handle_line("RUN primes 1000").as_deref(), Some("RESULT 168"));
+        assert_eq!(handle_line("RUN matmul 4").as_deref(), Some("RESULT 302"));
+        assert_eq!(handle_line("RUN memory 1").as_deref(), Some("RESULT 131064401"));
+        assert_eq!(handle_line("RUN 1000").as_deref(), Some("RESULT 168"));
+        assert_eq!(handle_line("RUN foo 1").as_deref(), Some("ERROR unknown_workload"));
+        assert_eq!(handle_line("RUN matmul x").as_deref(), Some("ERROR invalid_number"));
+    }
+
 }
