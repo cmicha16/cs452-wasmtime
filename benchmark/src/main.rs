@@ -45,6 +45,18 @@ fn matmul_checksum(n: usize) -> u64 {
     c.iter().sum()
 }
 
+// Allocates mib MiB, fills it with a fixed pattern and reads it back.
+// Returns the sum of the bytes as a checksum.
+fn memory_checksum(mib: usize) -> u64 {
+    let len = mib * 1024 * 1024;
+    let mut buf = vec![0u8; len];
+    for (i, b) in buf.iter_mut().enumerate() {
+        *b = (i % 251) as u8;
+    }
+    let buf = std::hint::black_box(buf);
+    buf.iter().map(|&b| b as u64).sum()
+}
+
 fn handle_line(line: &str) -> Option<String> {
     let line = line.trim();
     if line.is_empty() {
@@ -110,7 +122,7 @@ mod tests {
         assert_eq!(handle_line("RUN 1000").as_deref(), Some("RESULT 168"));
     }
 
-    #[test]
+        #[test]
     fn bad_input() {
         assert_eq!(handle_line("RUN abc").as_deref(), Some("ERROR invalid_number"));
         assert_eq!(handle_line("HELLO").as_deref(), Some("ERROR unknown_command"));
@@ -124,5 +136,10 @@ mod tests {
         assert_eq!(matmul_checksum(4), 302);
         assert_eq!(matmul_checksum(64), 1247680);
     }
-    
+
+    #[test]
+    fn memory_known_values() {
+        assert_eq!(memory_checksum(1), 131064401);
+        assert_eq!(memory_checksum(2), 262139206);
+    }
 }
