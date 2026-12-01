@@ -121,13 +121,14 @@ def main():
     p.add_argument("--warmup", type=int, default=5)
     p.add_argument("--warm-requests", type=int, default=20)
     p.add_argument("--out", default="results/wasmtime.csv")
+    p.add_argument("--runtime", default="wasmtime")
     p.add_argument("--command", help="override the launch command (for testing)")
     args = p.parse_args()
 
     cmd = build_command(args)
     request = f"RUN {args.workload} {args.n}"
     run_id = time.strftime("%Y%m%d-%H%M%S")
-    notes = f"cache={args.cache}"
+    notes = f"cache={args.cache}" if args.runtime == "wasmtime" else "cache=n/a"
 
     rows = []
     for trial in range(1, args.cold_trials + 1):
@@ -146,7 +147,7 @@ def main():
             w.writeheader()
         for r in rows:
             w.writerow({
-                "runtime": "wasmtime",
+                "runtime": args.runtime,
                 "run_id": run_id,
                 "workload": args.workload,
                 "workload_n": args.n,
